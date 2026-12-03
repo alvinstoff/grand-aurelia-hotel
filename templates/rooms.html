@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% load currency_tags %}
+{% block title %}Suites &amp; Rates | Grand Aurelia{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h2>Suites &amp; Tariff Directory</h2>
+    <p>Check real-time availability and calculate an instant stay estimate for your preferred dates.</p>
+</section>
+
+<section class="grid-2">
+    <article class="panel">
+        <h3>Instant Stay Estimator</h3>
+        <form id="quoteForm" class="styled-form">
+            <label for="calcRoom">Select Suite:</label>
+            <select id="calcRoom" required>
+                {% for room in rooms %}
+                    <option value="{{ room.id }}">Suite {{ room.room_number }} &mdash; {{ room.room_type.name }} ({{ room.room_type.base_price|money:preferred_currency }}/night)</option>
+                {% endfor %}
+            </select>
+
+            <label for="calcCheckIn">Check-In Date:</label>
+            <input type="date" id="calcCheckIn" required>
+
+            <label for="calcCheckOut">Check-Out Date:</label>
+            <input type="date" id="calcCheckOut" required>
+
+            <button type="button" id="calculateBtn" class="btn-primary">Calculate Stay Total</button>
+        </form>
+        <div id="quoteResult" class="quote-box" style="display:none;"></div>
+    </article>
+
+    {% if user_is_manager %}
+    <aside class="panel">
+        <h3>Property Management: Add Suite</h3>
+        <form method="post" class="styled-form">
+            {% csrf_token %}
+            {{ room_form.as_p }}
+            <button type="submit" class="btn-primary">Add Suite to Inventory</button>
+        </form>
+    </aside>
+    {% else %}
+    <aside class="panel">
+        <h3>Refine Suite Selection</h3>
+        <label for="roomSearchInput">Search by Suite Number, Category, or Availability:</label>
+        <input type="text" id="roomSearchInput" placeholder="e.g., Executive, Available, 201...">
+        <p class="hint">Select <strong>"Save to Shortlist"</strong> on any suite to keep it pinned on your home page while browsing.</p>
+    </aside>
+    {% endif %}
+</section>
+
+<section class="card-section">
+    <table class="data-table" id="roomsTable">
+        <thead>
+            <tr>
+                <th>Suite #</th>
+                <th>Floor</th>
+                <th>Category</th>
+                <th>Capacity</th>
+                <th>Nightly Rate</th>
+                <th>Availability</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for room in rooms %}
+            <tr>
+                <td><strong>{{ room.room_number }}</strong></td>
+                <td>Floor {{ room.floor }}</td>
+                <td>{{ room.room_type.name }}</td>
+                <td>{{ room.room_type.max_occupancy }} Guests</td>
+                <td>{{ room.room_type.base_price|money:preferred_currency }}</td>
+                <td><span class="status-pill status-{{ room.status|lower }}">{{ room.get_status_display }}</span></td>
+                <td>
+                    <a href="{% url 'room_track' room.id %}" class="btn-small">Save to Shortlist</a>
+                    {% if user.is_authenticated and room.status == 'AVAILABLE' %}
+                        <a href="{% url 'bookings' %}" class="btn-small btn-primary">Reserve</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

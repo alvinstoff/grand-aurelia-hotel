@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% load socialaccount %}
+{% block title %}Member Sign In | Grand Aurelia{% endblock %}
+
+{% block content %}
+<section class="panel auth-box">
+    <h2>Welcome Back</h2>
+    <p>Sign in with your Google account or member credentials to manage your reservations.</p>
+
+    <a href="{% provider_login_url 'google' %}" class="btn-google">
+        Continue with Google
+    </a>
+
+    <hr class="divider">
+
+    <form method="post" class="styled-form">
+        {% csrf_token %}
+        <label for="id_username">Username or Email</label>
+        <input type="text" name="username" id="id_username" required>
+
+        <label for="id_password">Password</label>
+        <input type="password" name="password" id="id_password" required>
+
+        <button type="submit" class="btn-primary" style="width:100%;">Sign In</button>
+    </form>
+
+    <p style="margin-top: 1.2rem; font-size: 0.9rem;">New to Grand Aurelia? <a href="{% url 'signup' %}">Create a member account</a>.</p>
+</section>
+{% endblock %}

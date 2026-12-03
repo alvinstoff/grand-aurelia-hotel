@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}Guest Reviews | Grand Aurelia{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h2>Guest Reviews &amp; Ratings</h2>
+    <p>Filter verified guest feedback by suite category or star rating, sort by score or recency, and share your stay.</p>
+</section>
+
+<!-- Filter & Sort Bar -->
+<section class="panel" style="margin-bottom: 2rem;">
+    <h3>Filter &amp; Sort Reviews</h3>
+    <form method="get" class="filter-grid">
+        <div>
+            <label for="filterRoomType">Suite Category</label>
+            <select name="room_type" id="filterRoomType">
+                <option value="">All Categories</option>
+                {% for rt in room_types %}
+                    <option value="{{ rt.id }}" {% if selected_type == rt.id|stringformat:"s" %}selected{% endif %}>{{ rt.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label for="filterRating">Minimum Rating</label>
+            <select name="min_rating" id="filterRating">
+                <option value="">Any Rating</option>
+                <option value="5" {% if min_rating == "5" %}selected{% endif %}>5 Stars Only</option>
+                <option value="4" {% if min_rating == "4" %}selected{% endif %}>4+ Stars</option>
+                <option value="3" {% if min_rating == "3" %}selected{% endif %}>3+ Stars</option>
+            </select>
+        </div>
+
+        <div>
+            <label for="sortReviews">Sort By</label>
+            <select name="sort" id="sortReviews">
+                <option value="newest" {% if sort_by == "newest" %}selected{% endif %}>Newest First</option>
+                <option value="rating_high" {% if sort_by == "rating_high" %}selected{% endif %}>Highest Rated</option>
+                <option value="rating_low" {% if sort_by == "rating_low" %}selected{% endif %}>Lowest Rated</option>
+                <option value="oldest" {% if sort_by == "oldest" %}selected{% endif %}>Oldest First</option>
+            </select>
+        </div>
+
+        <div>
+            <label for="searchReviews">Keyword</label>
+            <input type="text" name="q" id="searchReviews" value="{{ search_q }}" placeholder="Search reviews...">
+        </div>
+
+        <div class="filter-actions">
+            <button type="submit" class="btn-primary">Apply</button>
+            <a href="{% url 'reviews' %}" class="btn-secondary">Reset</a>
+        </div>
+    </form>
+</section>
+
+<!-- Reviews List -->
+<section class="card-section">
+    <h3>Showing {{ reviews|length }} Review{{ reviews|length|pluralize }}</h3>
+    <div class="grid-3">
+        {% for rev in reviews %}
+        <article class="room-card">
+            <div class="review-top">
+                <span class="review-rating">{{ rev.rating }} / 5 &#9733;</span>
+                <span class="status-pill">{{ rev.room_type.name }}</span>
+            </div>
+            <h4>{{ rev.title }}</h4>
+            <p>{{ rev.comment }}</p>
+            <p class="hint">By <strong>{{ rev.guest.user.username }}</strong> &bull; {{ rev.created_at|date:"M d, Y" }}</p>
+        </article>
+        {% empty %}
+        <div class="panel">
+            <p>No reviews match your current filters.</p>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- Write a Review Form -->
+<section class="panel" style="max-width: 680px; margin-top: 2rem;">
+    <h3>Write a Review</h3>
+    {% if user.is_authenticated %}
+        <form method="post" class="styled-form">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="btn-primary">Publish Review</button>
+        </form>
+    {% else %}
+        <p class="hint">Please <a href="{% url 'login' %}" style="color: var(--champagne-gold);">sign in</a> to submit a review for your stay.</p>
+    {% endif %}
+</section>
+{% endblock %}

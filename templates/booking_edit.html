@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Edit Booking {{ booking.booking_code }}{% endblock %}
+
+{% block content %}
+<section class="panel" style="max-width: 600px; margin: 0 auto;">
+    <h2>Update Reservation {{ booking.booking_code }}</h2>
+    <form method="post" class="styled-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn-primary">Save Changes</button>
+        <a href="{% url 'bookings' %}" class="btn-secondary">Back</a>
+    </form>
+</section>
+{% endblock %}

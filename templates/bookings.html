@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% load currency_tags %}
+{% block title %}Reservations | Grand Aurelia{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h2>{% if user_is_manager %}Guest Reservations Desk{% else %}My Reservations{% endif %}</h2>
+    <p>Manage upcoming stays, customize concierge add-ons, or settle invoices online.</p>
+</section>
+
+<section class="panel">
+    <button type="button" id="toggleBookingFormBtn" class="btn-primary">- Hide Reservation Form</button>
+    <div id="newBookingDrawer" style="margin-top: 1rem; display: block;">
+        <form method="post" class="styled-form" id="bookingCreateForm">
+            {% csrf_token %}
+            {% if booking_form.non_field_errors %}
+                <div class="alert alert-error">
+                    {% for error in booking_form.non_field_errors %}
+                        <p>{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {{ booking_form.as_p }}
+            <button type="submit" name="create_booking" class="btn-primary">Confirm Reservation</button>
+        </form>
+    </div>
+</section>
+
+<section class="card-section">
+    <h3>Reservation Ledger (<span id="bookingCounter">{{ bookings|length }}</span>)</h3>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Reference</th>
+                <th>Guest</th>
+                <th>Suite</th>
+                <th>Stay Dates</th>
+                <th>Concierge Add-Ons</th>
+                <th>Total Tariff ({{ preferred_currency }})</th>
+                <th>Status</th>
+                <th>Manage</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for bk in bookings %}
+            <tr>
+                <td><strong>{{ bk.booking_code }}</strong></td>
+                <td>{{ bk.guest.user.username }}</td>
+                <td>Suite {{ bk.room.room_number }} ({{ bk.room.room_type.name }})</td>
+                <td>{{ bk.check_in }} &rarr; {{ bk.check_out }} ({{ bk.nights }}n)</td>
+                <td>
+                    {% for bs in bk.booking_services.all %}
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.45rem; margin-bottom: 0.4rem;">
+                            <span>{{ bs.service.name }} ({{ bs.subtotal|money:preferred_currency }})</span>
+                            <div style="display: inline-flex; align-items: center; gap: 0.3rem;">
+                                <form method="post" action="{% url 'booking_service_update' bs.id %}" style="display: inline-flex; align-items: center; gap: 0.25rem;">
+                                    {% csrf_token %}
+                                    <input type="number" name="quantity" value="{{ bs.quantity }}" min="1" max="10" style="width: 48px; padding: 0.2rem 0.35rem; font-size: 0.8rem;" title="Quantity">
+                                    <button type="submit" class="btn-small">Save</button>
+                                </form>
+                                <form method="post" action="{% url 'booking_service_delete' bs.id %}" style="display: inline;" onsubmit="return confirm('Remove {{ bs.service.name }}?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn-small btn-danger" title="Cancel Service">&times;</button>
+                                </form>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <span class="hint" style="display: block; margin-bottom: 0.4rem;">None</span>
+                    {% endfor %}
+
+                    <form method="post" class="inline-service-form" style="margin-top: 0.35rem;">
+                        {% csrf_token %}
+                        <input type="hidden" name="booking_id" value="{{ bk.id }}">
+                        <select name="service" required>
+                            {% for s in services %}
+                                <option value="{{ s.id }}">{{ s.name }} ({{ s.price|money:preferred_currency }})</option>
+                            {% endfor %}
+                        </select>
+                        <input type="number" name="quantity" value="1" min="1" max="10" style="width: 50px;">
+                        <button type="submit" name="add_service" class="btn-small">+ Add</button>
+                    </form>
+                </td>
+
+                <td><strong>{{ bk.total_amount|money:preferred_currency }}</strong></td>
+                <td><span class="status-pill">{{ bk.get_status_display }}</span></td>
+                <td>
+                    <a href="{% url 'booking_edit' bk.id %}" class="btn-small">Modify</a>
+                    <a href="{% url 'payment_gateway' bk.id %}" class="btn-small btn-primary">Settle</a>
+
+                    {% if user_is_manager and bk.status != 'CHECKED_IN' and bk.status != 'CANCELLED' %}
+                        <form method="post" action="{% url 'booking_check_in' bk.id %}" style="display:inline-flex; align-items:center; gap:0.25rem; flex-wrap:wrap; margin-top:0.25rem;">
+                            {% csrf_token %}
+                            {% if user_is_actual_manager and bk.check_in != today %}
+                                <label style="font-size:0.72rem; display:inline-flex; align-items:center; gap:0.2rem; color:var(--champagne-gold);">
+                                    <input type="checkbox" name="allow_off_schedule">
+                                    Approve {% if today < bk.check_in %}Early{% else %}Late{% endif %} Check-In
+                                </label>
+                            {% endif %}
+                            <button type="submit" class="btn-small">Check In</button>
+                        </form>
+                    {% endif %}
+
+                    <form method="post" action="{% url 'booking_delete' bk.id %}" style="display:inline;" onsubmit="return confirmDelete('{{ bk.booking_code }}');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-small btn-danger">Cancel</button>
+                    </form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8">You have no active or past reservations.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+{% endblock %}

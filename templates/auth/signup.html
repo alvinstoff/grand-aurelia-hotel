@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% load socialaccount %}
+{% block title %}Sign Up | Grand Aurelia{% endblock %}
+
+{% block content %}
+<section class="panel auth-box">
+    <h2>Create Your Hotel Account</h2>
+    <a href="{% provider_login_url 'google' %}" class="btn-google">
+        Continue with Google (Gmail)
+    </a>
+    <hr class="divider">
+    <form method="post" class="styled-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn-primary" style="width:100%;">Register</button>
+    </form>
+</section>
+{% endblock %}

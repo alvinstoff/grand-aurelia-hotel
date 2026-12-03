@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% load currency_tags %}
+{% block title %}Concierge &amp; Experiences | Grand Aurelia{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h2>Concierge &amp; Signature Experiences</h2>
+    <p>Curated wellness rituals, private transfers, and dining available to add to any reservation.</p>
+</section>
+
+<section class="card-section">
+    <div class="grid-3">
+        {% for svc in services %}
+        <article class="room-card experience-card">
+            <figure>
+                <img src="{{ svc.display_image }}" alt="{{ svc.name }}">
+                <figcaption>{{ svc.name }}</figcaption>
+            </figure>
+            <div class="experience-meta">
+                <span class="status-pill">{{ svc.category }}</span>
+                <span class="experience-tariff">{{ svc.price|money:preferred_currency }}</span>
+            </div>
+            <p class="experience-desc">{{ svc.description|default:"Available upon reservation request." }}</p>
+            {% if user.is_authenticated %}
+                <div class="card-footer-action">
+                    <a href="{% url 'bookings' %}" class="btn-primary">Add to Reservation</a>
+                </div>
+            {% else %}
+                <div class="card-footer-action">
+                    <a href="{% url 'login' %}" class="btn-secondary">Sign In to Reserve</a>
+                </div>
+            {% endif %}
+        </article>
+        {% empty %}
+        <div class="panel">
+            <p>No experiences listed yet.</p>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

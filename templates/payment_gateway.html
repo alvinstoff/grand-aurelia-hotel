@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% load currency_tags %}
+{% block title %}Payment Gateway | Grand Aurelia{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h2>Grand Aurelia Secure Checkout</h2>
+    <p>Scan the QR code with any UPI or banking app, or simulate instant gateway settlement to confirm your reservation.</p>
+</section>
+
+<section class="grid-2">
+    <!-- Left: QR Code & Live Scan Simulation -->
+    <article class="panel" style="text-align: center;">
+        <h3>Scan QR to Pay</h3>
+        <p class="hint" style="margin-top: 0; margin-bottom: 1rem;">
+            Merchant: <strong>Grand Aurelia Hotels &amp; Private Residences</strong> &bull; Ref: <strong>{{ booking.booking_code }}</strong>
+        </p>
+
+        <div id="qrContainer" style="display: inline-block; padding: 14px; background: #F4F5EF; border-radius: 6px; border: 2px solid var(--champagne-gold);">
+            <!-- SVG QR matrix generated below -->
+        </div>
+
+        <p class="hint" style="margin-top: 0.9rem; word-break: break-all; font-size: 0.78rem;">
+            UPI Intent: <code>{{ upi_payload }}</code>
+        </p>
+
+        <div id="gatewayStatusBox" class="quote-box" style="text-align: left; margin-top: 1.2rem;">
+            <p><strong>Gateway Status:</strong> <span id="gwStatusText">Awaiting Payment Confirmation</span></p>
+            <p><strong>Amount Due ({{ preferred_currency }}):</strong> <strong>{{ charge_amount|money:preferred_currency }}</strong></p>
+        </div>
+    </article>
+
+    <!-- Right: Booking Summary & Payment Confirmation Form -->
+    <aside class="panel">
+        <h3>Reservation &amp; Settlement Summary</h3>
+        <ul class="stats-list" style="margin-bottom: 1.2rem;">
+            <li><span>Booking Reference</span> <strong>{{ booking.booking_code }}</strong></li>
+            <li><span>Guest</span> <strong>{{ booking.guest.user.username }}</strong></li>
+            <li><span>Suite</span> <strong>Suite {{ booking.room.room_number }} ({{ booking.room.room_type.name }})</strong></li>
+            <li><span>Stay Window</span> <strong>{{ booking.check_in }} &rarr; {{ booking.check_out }} ({{ booking.nights }}n)</strong></li>
+            <li><span>Current Status</span> <strong>{{ booking.get_status_display }}</strong></li>
+            <li><span>Total Reservation</span> <strong>{{ booking.total_amount|money:preferred_currency }}</strong></li>
+            <li><span>Settlement Amount</span> <strong>{{ charge_amount|money:preferred_currency }}</strong></li>
+        </ul>
+
+        <form method="post" class="styled-form" id="gatewayConfirmForm">
+            {% csrf_token %}
+            <label for="payMethod">Select Payment Method</label>
+            <select name="method" id="payMethod">
+                {% for code, label in method_choices %}
+                    <option value="{{ code }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+
+            <button type="submit" id="completePaymentBtn" class="btn-primary" style="width: 100%; margin-top: 1.4rem;">
+                Complete Payment &amp; Confirm Booking
+            </button>
+            <a href="{% url 'bookings' %}" class="btn-secondary" style="width: 100%; text-align: center; margin-top: 0.65rem;">
+                Cancel &amp; Return to Reservations
+            </a>
+        </form>
+    </aside>
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Deterministic visual QR-style matrix based on booking & UPI payload (no external API needed)
+    const payload = "{{ upi_payload|escapejs }}";
+    const container = document.getElementById('qrContainer');
+    const size = 21;
+    const cell = 9;
+
+    // Simple hash helper for deterministic data cells
+    let seed = 2166136261;
+    for (let i = 0; i < payload.length; i++) {
+        seed ^= payload.charCodeAt(i);
+        seed = Math.imul(seed, 16777619);
+    }
+    function nextBit() {
+        seed ^= seed << 13;
+        seed ^= seed >>> 17;
+        seed ^= seed << 5;
+        return ((seed >>> 0) % 2) === 1;
+    }
+
+    function isFinderPattern(r, c) {
+        const blocks = [
+            [0, 0],
+            [0, size - 7],
+            [size - 7, 0]
+        ];
+        for (const [br, bc] of blocks) {
+            if (r >= br && r < br + 7 && c >= bc && c < bc + 7) {
+                const lr = r - br;
+                const lc = c - bc;
+                const outer = lr === 0 || lr === 6 || lc === 0 || lc === 6;
+                const inner = lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4;
+                return outer || inner;
+            }
+        }
+        return false;
+    }
+
+    let rects = '';
+    for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+            let dark = false;
+            if (isFinderPattern(r, c)) {
+                dark = true;
+            } else if (r === 6 || c === 6) {
+                dark = (r + c) % 2 === 0;
+            } else {
+                dark = nextBit();
+            }
+            if (dark) {
+                rects += `<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}" fill="#071108"/>`;
+            }
+        }
+    }
+
+    const totalPx = size * cell;
+    container.innerHTML = `
+        <svg width="${totalPx}" height="${totalPx}" viewBox="0 0 ${totalPx} ${totalPx}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Payment QR Code">
+            <rect width="${totalPx}" height="${totalPx}" fill="#F4F5EF"/>
+            ${rects}
+        </svg>
+    `;
+
+    const form = document.getElementById('gatewayConfirmForm');
+    const statusText = document.getElementById('gwStatusText');
+    const btn = document.getElementById('completePaymentBtn');
+    if (form && statusText && btn) {
+        form.addEventListener('submit', () => {
+            statusText.textContent = 'Verifying Transaction & Confirming Booking...';
+            btn.disabled = true;
+            btn.textContent = 'Processing Settlement...';
+        });
+    }
+});
+</script>
+{% endblock %}

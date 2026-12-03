@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% load currency_tags %}
+{% block title %}Guest Account &amp; Documents | Grand Aurelia{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h2>Guest Account &amp; Travel Vault</h2>
+    <p>Manage your personal preferences, loyalty status, and check-in travel documents.</p>
+</section>
+
+<section class="grid-2">
+    <article class="panel">
+        <h3>Personal Details</h3>
+        <div class="avatar-box">
+            {% if user_profile.avatar %}
+                <img src="{{ user_profile.avatar.url }}" alt="Profile Photo" class="avatar-img">
+            {% else %}
+                <div class="avatar-placeholder">{{ user.username|first|upper }}</div>
+            {% endif %}
+            <div>
+                <p><strong>Member:</strong> {{ user.get_full_name|default:user.username }}</p>
+                <p><strong>Email:</strong> {{ user.email }}</p>
+                <p><strong>Membership Tier:</strong> {{ user_profile.get_role_display }}</p>
+                <p><strong>Aurelia Rewards:</strong> {{ user_profile.loyalty_points }} pts</p>
+            </div>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="styled-form">
+            {% csrf_token %}
+            {{ p_form.as_p }}
+            <button type="submit" name="update_profile" class="btn-primary">Save Changes</button>
+            {% if user_profile.avatar %}
+                <button type="submit" name="remove_avatar" class="btn-danger">Remove Photo</button>
+            {% endif %}
+        </form>
+    </article>
+
+    <aside class="panel">
+        <h3>Pre-Arrival ID &amp; Document Upload</h3>
+        <p class="hint" style="margin-top:0; margin-bottom:0.8rem;">Upload government ID proofs or signed registration cards for express check-in.</p>
+        <form method="post" enctype="multipart/form-data" class="styled-form">
+            {% csrf_token %}
+            {{ d_form.as_p }}
+            <button type="submit" name="upload_doc" class="btn-primary">Upload Document</button>
+        </form>
+    </aside>
+</section>
+
+<section class="card-section">
+    <h3>Travel Documents &amp; Invoices</h3>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Document Title</th>
+                <th>Document Type</th>
+                <th>Uploaded By</th>
+                <th>Date Added</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for doc in documents %}
+            <tr>
+                <td>{{ doc.title }}</td>
+                <td>{{ doc.get_doc_type_display }}</td>
+                <td>{{ doc.uploaded_by.user.username }}</td>
+                <td>{{ doc.uploaded_at|date:"M d, Y H:i" }}</td>
+                <td><a href="{% url 'download_document' doc.id %}" class="btn-small btn-primary">Download</a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5">No documents on file.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<section class="card-section">
+    <h3>Billing &amp; Payment History</h3>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Receipt ID</th>
+                <th>Reservation</th>
+                <th>Payment Method</th>
+                <th>Amount Settled</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for pay in payments %}
+            <tr>
+                <td><strong>{{ pay.transaction_id }}</strong></td>
+                <td>{{ pay.booking.booking_code }}</td>
+                <td>{{ pay.get_method_display }}</td>
+                <td>{{ pay.amount_paid|money:preferred_currency }}</td>
+                <td>{{ pay.paid_at|date:"M d, Y H:i" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5">No billing transactions recorded yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

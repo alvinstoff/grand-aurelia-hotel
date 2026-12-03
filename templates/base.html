@@ -1,0 +1,100 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Grand Aurelia &mdash; Luxury Hotel &amp; Residences{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <!-- Fixed Cinematic Ambient Backdrop -->
+    <div class="ambient-backdrop" aria-hidden="true">
+        <div class="backdrop-slide active" style="background-image: url('https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1920&q=85');"></div>
+        <div class="backdrop-slide" style="background-image: url('https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1920&q=85');"></div>
+        <div class="backdrop-slide" style="background-image: url('https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1920&q=85');"></div>
+        <div class="backdrop-overlay"></div>
+        <div class="cursor-glow" id="cursorGlow"></div>
+    </div>
+
+    <header class="site-header">
+        <div class="container header-flex">
+            <a href="{% url 'home' %}" class="brand" aria-label="Grand Aurelia Home">
+                <!-- Custom Architectural Monogram Logo (SVG) -->
+                <svg class="brand-emblem" width="44" height="44" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <!-- Outer Diamond Crest -->
+                    <polygon points="32,3 61,32 32,61 3,32" stroke="#E9EB87" stroke-width="1.6" fill="rgba(106, 56, 31, 0.25)"/>
+                    <!-- Inner Fine Frame -->
+                    <polygon points="32,9 55,32 32,55 9,32" stroke="#774E24" stroke-width="1"/>
+                    <!-- Crown Spire Accent -->
+                    <path d="M26 19L32 14L38 19" stroke="#E9EB87" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <!-- Interlocking GA Serif Monogram -->
+                    <text x="32" y="37" text-anchor="middle" fill="#E9EB87" font-family="Cinzel, Georgia, serif" font-size="17" font-weight="600" letter-spacing="1">GA</text>
+                    <!-- Base Flourish Line -->
+                    <line x1="23" y1="43" x2="41" y2="43" stroke="#E9EB87" stroke-width="1.1"/>
+                </svg>
+
+                <div class="brand-wordmark">
+                    <span class="brand-title">GRAND AURELIA</span>
+                    <span class="brand-divider"></span>
+                    <span class="tagline">Hotels &amp; Private Residences</span>
+                </div>
+            </a>
+
+            <nav class="main-nav" aria-label="Primary Navigation">
+                <ul>
+                    <li><a href="{% url 'home' %}">Home</a></li>
+                    <li><a href="{% url 'rooms' %}">Suites &amp; Rates</a></li>
+                    <li><a href="{% url 'experiences' %}">Experiences</a></li>
+                    <li><a href="{% url 'reviews' %}">Reviews</a></li>
+                    {% if user.is_authenticated %}
+                        <li><a href="{% url 'bookings' %}">Reservations</a></li>
+                        <li><a href="{% url 'profile' %}">Account</a></li>
+                        <li><a href="{% url 'logout' %}" class="btn-outline">Sign Out</a></li>
+                    {% else %}
+                        <li><a href="{% url 'login' %}">Sign In</a></li>
+                        <li><a href="{% url 'signup' %}" class="btn-primary">Join</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <section class="session-bar">
+        <div class="container session-flex">
+            <span>Bengaluru Flagship &bull; 24-Hour Concierge Desk</span>
+            <span>
+                Currency: <strong>{{ preferred_currency }}</strong>
+                (<a href="{% url 'set_currency' 'INR' %}">INR</a> &middot; <a href="{% url 'set_currency' 'USD' %}">USD</a>)
+            </span>
+            {% if user_profile %}
+                <span class="role-badge">{{ user_profile.get_role_display }} &bull; {{ user.username }}</span>
+            {% endif %}
+        </div>
+    </section>
+
+    <main class="container main-content">
+        {% if messages %}
+            <section class="alerts" aria-label="Notifications">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            </section>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-flex">
+            <span class="footer-brand">GRAND AURELIA</span>
+            <p>&copy; 2026 Grand Aurelia Hotels &amp; Resorts. All Rights Reserved.</p>
+        </div>
+    </footer>
+
+    <script src="{% static 'js/main.js' %}?v=2"></script>
+</body>
+</html>
